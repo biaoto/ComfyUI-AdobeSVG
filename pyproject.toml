@@ -12,6 +12,7 @@ outline = ["fonttools>=4.40.0"]
 
 [project.urls]
 Homepage = "https://github.com/biaoto/ComfyUI-AdobeSVG"
+Repository = "https://github.com/biaoto/ComfyUI-AdobeSVG"
 Issues = "https://github.com/biaoto/ComfyUI-AdobeSVG/issues"
 
 [tool.comfy]
