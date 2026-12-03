@@ -17,4 +17,4 @@ Issues = "https://github.com/biaoto/ComfyUI-AdobeSVG/issues"
 [tool.comfy]
 PublisherId = "biaoto"
 DisplayName = "Adobe SVG"
-Icon = ""
+Icon = "https://raw.githubusercontent.com/biaoto/ComfyUI-AdobeSVG/main/docs/icon.png"
