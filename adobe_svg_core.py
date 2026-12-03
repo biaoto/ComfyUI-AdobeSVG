@@ -491,6 +491,11 @@ def sanitize(root, opts: Options, report):
 def convert_svg(svg_text: str, opts: Optional[Options] = None) -> tuple[str, dict]:
     """返回 (转换后的 svg 文本, 报告 dict)。"""
     opts = opts or Options()
+    if svg_text is None or not str(svg_text).strip():
+        raise ValueError(
+            "SVG 内容为空(0 字节):上游没有产出有效 SVG。"
+            "本节点只转换非空 SVG,请检查生成节点这次的输出。"
+        )
     report = {"use_expanded": 0, "class_inlined": 0, "metadata_removed": 0,
               "text_count": 0, "text_rewritten": 0, "viewbox_shifted": False}
 

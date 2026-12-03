@@ -25,6 +25,13 @@ from .adobe_svg_core import Options, convert_svg
 
 CATEGORY = "AdobeSVG"
 
+EMPTY_SVG_MESSAGE = (
+    "%s: 上游没有输出有效 SVG(内容为空)。\n"
+    "常见原因:Unlimited-SVG 这次生成失败 / 被中断 / 提前结束,或它的 svg 输出是个空对象。\n"
+    "排查:把上游的 svg_code 或 raw_text 接到 PreviewAny 看一眼;如果那里也是空的,"
+    "说明问题在生成端(重跑、调大 max_new_tokens、换 task_preset),不是本节点。"
+)
+
 
 # --------------------------------------------------------------------------- #
 # SVG 类型适配
@@ -40,22 +47,41 @@ def _decode(item) -> str:
     return str(item)
 
 
-def as_svg_strings(value) -> list[str]:
-    """把任意形态的 SVG 输入拆成若干份 SVG 文本。"""
+def _flatten(value) -> list:
+    """递归拆出所有可能的 SVG 负载,不做过早的字符串化。"""
     if value is None:
         return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, (bytes, bytearray)):
+        return [bytes(value).decode("utf-8", "replace")]
+    if hasattr(value, "getvalue"):          # BytesIO 必须先于 .data 判断
+        return [_decode(value)]
     data = getattr(value, "data", None)
     if isinstance(data, (list, tuple)):
-        return [s for s in (_decode(i) for i in data) if s.strip()]
+        out = []
+        for item in data:
+            out.extend(_flatten(item))
+        return out
     if isinstance(value, dict):
         for k in ("svg", "svg_code", "text", "data", "value"):
             if k in value:
-                return as_svg_strings(value[k])
+                return _flatten(value[k])
+        return []
     for attr in ("svg", "svg_code", "text"):
         v = getattr(value, attr, None)
         if v is not None:
-            return as_svg_strings(v)
+            return _flatten(v)
     return [_decode(value)]
+
+
+def as_svg_strings(value) -> list[str]:
+    """把任意形态的 SVG 输入拆成若干份**非空**的 SVG 文本。
+
+    注意:空字符串 / 空 BytesIO 必须返回 [],而不是 [""] ——
+    否则调用方会拿空串去解析,报出莫名其妙的 "Document is empty"。
+    """
+    return [s for s in _flatten(value) if s and s.strip()]
 
 
 def make_svg_object(payloads: list[str]):
@@ -106,7 +132,7 @@ class AdobeSVG:
     def convert(self, 保留可编辑文字=True, 字体名="Microsoft YaHei", svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
-            raise ValueError("AdobeSVG: 没有收到 SVG。请连接 svg 或填写 svg_text")
+            raise ValueError(EMPTY_SVG_MESSAGE % "AdobeSVG")
 
         opts = _opts(保留可编辑文字, 字体名)
         outs = []
@@ -148,7 +174,7 @@ class AdobeSVGSave:
              字体名="Microsoft YaHei", svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
-            raise ValueError("AdobeSVGSave: 没有收到 SVG。请连接 svg 或填写 svg_text")
+            raise ValueError(EMPTY_SVG_MESSAGE % "AdobeSVGSave")
 
         opts = _opts(保留可编辑文字, 字体名)
         outs, reports = [], []

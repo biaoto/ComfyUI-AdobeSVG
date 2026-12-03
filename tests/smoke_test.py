@@ -92,6 +92,24 @@ def main():
     print("OK  %s  %d bytes" % (path, len(body.encode())))
     ok += 1
 
+    print("--- empty input guard ---")
+    import io
+
+    class FakeSVG:                      # 模拟上游返回的空 SVG 对象
+        def __init__(self, payload):
+            self.data = [io.BytesIO(payload)]
+
+    for bad, label in [("", "empty str"), (None, "None"), (FakeSVG(b""), "empty BytesIO")]:
+        try:
+            AdobeSVG().convert(True, "Microsoft YaHei", bad, "")
+        except ValueError as e:
+            msg = str(e)
+            assert ("空" in msg or "empty" in msg.lower()), "message should explain the empty input"
+            print("OK  %s -> ValueError" % label)
+            ok += 1
+        else:
+            raise AssertionError("empty input must raise, got no error: %s" % label)
+
     print("\n%d checks passed" % ok)
 
 
