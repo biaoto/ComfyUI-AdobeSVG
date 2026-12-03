@@ -1,0 +1,45 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install lxml fonttools
+
+      - name: Byte-compile
+        run: python -m compileall -q . -x 'tests/_out'
+
+      - name: Smoke test
+        run: python tests/smoke_test.py
+
+  lint-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required files exist
+        run: |
+          for f in README.md README.zh-CN.md LICENSE __init__.py nodes.py adobe_svg_core.py requirements.txt; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "all required files present"

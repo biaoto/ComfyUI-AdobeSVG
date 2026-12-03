@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""离线冒烟测试:不启动 ComfyUI,用桩替换 folder_paths,跑通两个节点。
+
+用法:
+    python tests/smoke_test.py
+"""
+import importlib.util
+import os
+import sys
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+# --- 桩:ComfyUI 的 folder_paths ---
+stub = types.ModuleType("folder_paths")
+stub.get_output_directory = lambda: os.path.join(HERE, "_out")
+sys.modules["folder_paths"] = stub
+
+# --- 以包的形式导入,和 ComfyUI 的加载方式一致(目录名带连字符也没问题) ---
+spec = importlib.util.spec_from_file_location(
+    "ComfyUI_AdobeSVG",
+    os.path.join(ROOT, "__init__.py"),
+    submodule_search_locations=[ROOT],
+)
+pkg = importlib.util.module_from_spec(spec)
+sys.modules["ComfyUI_AdobeSVG"] = pkg
+spec.loader.exec_module(pkg)
+
+AdobeSVG = pkg.NODE_CLASS_MAPPINGS["AdobeSVG"]
+AdobeSVGSave = pkg.NODE_CLASS_MAPPINGS["AdobeSVGSave"]
+as_svg_strings = pkg.nodes.as_svg_strings if hasattr(pkg, "nodes") else None
+
+SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="40 0 400 200">
+  <metadata><![CDATA[{"workflow":1}]]></metadata>
+  <defs><path id="gear" d="M10 0H20L22 6 28 10 34 6 40 12 36 18 40 24H30L28 18 22 14 16 18 10 12 14 6Z"/></defs>
+  <style type="text/css">.a{fill:#333;} .b{font-size:40px;}</style>
+  <g font-size="20" text-anchor="middle" fill="#111">
+    <text x="200" y="60" class="b" textLength="180" lengthAdjust="spacingAndGlyphs">测试文字</text>
+  </g>
+  <use href="#gear" fill="#888" transform="translate(10 100)"/>
+</svg>"""
+
+
+def payload(out) -> str:
+    """把节点输出(SVG 对象或字符串)统一成文本。"""
+    data = getattr(out, "data", None)
+    if isinstance(data, (list, tuple)) and data:
+        item = data[0]
+        v = item.getvalue() if hasattr(item, "getvalue") else item
+        return v.decode("utf-8") if isinstance(v, (bytes, bytearray)) else str(v)
+    return str(out)
+
+
+def main():
+    ok = 0
+
+    print("--- AdobeSVG (keep editable text) ---")
+    out_obj, out_text = AdobeSVG().convert(True, "Microsoft YaHei", None, SAMPLE)
+    svg = payload(out_obj)
+    assert "<text" in svg, "text should be kept"
+    assert "textLength" not in svg, "textLength should be gone"
+    assert "<use" not in svg, "<use> should be flattened"
+    assert "<metadata" not in svg, "metadata should be stripped"
+    assert "text-anchor" not in svg, "text-anchor should be resolved"
+    assert "matrix(" in svg, "text should be positioned with a matrix"
+    assert 'viewBox="0 0 400 200"' in svg, "viewBox should be normalized"
+    assert isinstance(out_text, str) and out_text.strip()
+    assert as_svg_strings(out_obj)[0] == out_text  # 对象与文本一致
+    print("OK  %d bytes" % len(svg.encode()))
+    ok += 1
+
+    print("--- AdobeSVG (outline) ---")
+    out2, _ = AdobeSVG().convert(False, "Microsoft YaHei", None, SAMPLE)
+    svg2 = payload(out2)
+    if "<text" in svg2:
+        # 没有 fonttools / 字体时节点会安全退回保留文字,这里跳过而不是失败
+        print("SKIP  outline unavailable on this machine (no fonttools/font)")
+    else:
+        assert "<path" in svg2
+        print("OK  %d bytes" % len(svg2.encode()))
+        ok += 1
+
+    print("--- AdobeSVGSave ---")
+    res = AdobeSVGSave().save("svg/test", True, "Microsoft YaHei", None, SAMPLE)
+    path = res["result"][1]
+    assert os.path.exists(path), path
+    body = open(path, encoding="utf-8").read()
+    assert body.startswith("<?xml"), "must start with an XML declaration"
+    print("OK  %s  %d bytes" % (path, len(body.encode())))
+    ok += 1
+
+    print("\n%d checks passed" % ok)
+
+
+if __name__ == "__main__":
+    main()
