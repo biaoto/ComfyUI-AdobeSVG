@@ -1,6 +1,7 @@
 # ComfyUI Adobe SVG
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![test](https://github.com/biaoto/ComfyUI-AdobeSVG/actions/workflows/test.yml/badge.svg)](https://github.com/biaoto/ComfyUI-AdobeSVG/actions/workflows/test.yml)
 [![ComfyUI](https://img.shields.io/badge/ComfyUI-custom%20node-blue)](https://github.com/comfyanonymous/ComfyUI)
 
 Make SVGs that **Adobe Illustrator actually opens** — especially the ones produced by
