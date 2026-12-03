@@ -110,6 +110,9 @@ block that makes lxml fail, so DOCTYPE/entity pre-cleaning happens before parsin
 
 ## Known limitations
 
+- If the upstream node produces no SVG at all (generation failed or was interrupted), both nodes
+  **silently do nothing** — no error, no log line, no file. Wire the upstream `svg_code` into a
+  preview node if you need to know why
 - Complex `<tspan>` layout is flattened into one text run (content is kept, per-character styling is not)
 - Embedded raster images (`<image>`) are left untouched
 - `<filter>` elements pass through; support depends on your Illustrator version

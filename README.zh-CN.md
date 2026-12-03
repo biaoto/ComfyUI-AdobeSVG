@@ -101,6 +101,7 @@ git clone https://github.com/biaoto/ComfyUI-AdobeSVG
 
 ## 已知限制
 
+- 上游完全没产出 SVG（生成失败 / 被中断）时，两个节点**静默跳过**：不报错、不打印、不写文件。想知道原因就把上游的 `svg_code` 接个预览看
 - `<tspan>` 的复杂排版会压平成一段文字（内容保留，逐字样式丢失）
 - 内嵌位图 `<image>` 原样保留，不转矢量
 - `<filter>` 原样保留，AI 支持程度取决于版本

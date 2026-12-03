@@ -92,7 +92,7 @@ def main():
     print("OK  %s  %d bytes" % (path, len(body.encode())))
     ok += 1
 
-    print("--- empty input guard ---")
+    print("--- empty upstream: silent passthrough ---")
     import io
 
     class FakeSVG:                      # 模拟上游返回的空 SVG 对象
@@ -100,15 +100,27 @@ def main():
             self.data = [io.BytesIO(payload)]
 
     for bad, label in [("", "empty str"), (None, "None"), (FakeSVG(b""), "empty BytesIO")]:
-        try:
-            AdobeSVG().convert(True, "Microsoft YaHei", bad, "")
-        except ValueError as e:
-            msg = str(e)
-            assert ("空" in msg or "empty" in msg.lower()), "message should explain the empty input"
-            print("OK  %s -> ValueError" % label)
-            ok += 1
-        else:
-            raise AssertionError("empty input must raise, got no error: %s" % label)
+        # 不抛异常、不打日志、不产生文件
+        out_obj, out_text = AdobeSVG().convert(True, "Microsoft YaHei", bad, "")
+        assert out_text == "", "empty input should yield an empty text output"
+        print("OK  %s -> silent (convert)" % label)
+        ok += 1
+
+    before = set()
+    out_root = os.path.join(HERE, "_out")
+    if os.path.isdir(out_root):
+        for root, _, files in os.walk(out_root):
+            before.update(os.path.join(root, f) for f in files)
+
+    res = AdobeSVGSave().save("svg/test", True, "Microsoft YaHei", FakeSVG(b""), "")
+    assert res["result"][1] == "", "empty input should not report a file path"
+    after = set()
+    if os.path.isdir(out_root):
+        for root, _, files in os.walk(out_root):
+            after.update(os.path.join(root, f) for f in files)
+    assert before == after, "empty input must not write any file"
+    print("OK  empty upstream -> silent (save), no file written")
+    ok += 1
 
     print("\n%d checks passed" % ok)
 

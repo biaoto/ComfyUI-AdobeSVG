@@ -25,12 +25,10 @@ from .adobe_svg_core import Options, convert_svg
 
 CATEGORY = "AdobeSVG"
 
-EMPTY_SVG_MESSAGE = (
-    "%s: 上游没有输出有效 SVG(内容为空)。\n"
-    "常见原因:Unlimited-SVG 这次生成失败 / 被中断 / 提前结束,或它的 svg 输出是个空对象。\n"
-    "排查:把上游的 svg_code 或 raw_text 接到 PreviewAny 看一眼;如果那里也是空的,"
-    "说明问题在生成端(重跑、调大 max_new_tokens、换 task_preset),不是本节点。"
-)
+
+def _passthrough(value):
+    """上游没给 SVG 时原样透传,不报错、不打印、不提示。"""
+    return value if value is not None else make_svg_object([])
 
 
 # --------------------------------------------------------------------------- #
@@ -132,7 +130,8 @@ class AdobeSVG:
     def convert(self, 保留可编辑文字=True, 字体名="Microsoft YaHei", svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
-            raise ValueError(EMPTY_SVG_MESSAGE % "AdobeSVG")
+            # 上游没有产出(生成失败/被中断):静默透传,不报错也不提示
+            return (_passthrough(svg), "")
 
         opts = _opts(保留可编辑文字, 字体名)
         outs = []
@@ -174,7 +173,8 @@ class AdobeSVGSave:
              字体名="Microsoft YaHei", svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
-            raise ValueError(EMPTY_SVG_MESSAGE % "AdobeSVGSave")
+            # 上游没有产出:静默跳过,不落盘、不报错、不提示
+            return {"ui": {}, "result": (_passthrough(svg), "")}
 
         opts = _opts(保留可编辑文字, 字体名)
         outs, reports = [], []
