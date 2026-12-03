@@ -20,3 +20,6 @@ Thumbs.db
 user/
 models/
 output/
+
+# comfy-cli publish artifact
+node.zip
