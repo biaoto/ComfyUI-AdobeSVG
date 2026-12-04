@@ -53,13 +53,14 @@ git clone https://github.com/biaoto/ComfyUI-AdobeSVG
 | 参数 | 说明 |
 |---|---|
 | `保留可编辑文字` | **开**：文字仍是 `<text>`，进 AI 后能双击改字<br>**关**：文字转轮廓，任何版本都能开，但改不了字 |
-| `字体名` | 输出里只写这一个字体名，默认 `Microsoft YaHei`，Mac 上可改 `PingFang SC` |
 | `svg` / `svg_text` | 接 Unlimited-SVG 的 SVG 输出，或直接粘代码 |
+
+字体**自动判断系统**（Windows 微软雅黑 / macOS 苹方 / Linux Noto Sans CJK），不需要也不允许手填。
 
 输出：`svg`（给下游节点）+ `svg_text`（纯文本）。
 
 ### Adobe SVG (保存)
-转换完直接写 `ComfyUI/output/svg/adobe_00001_.svg`，自动编号不覆盖。
+转换完直接写 `ComfyUI/output/svg/adobe_00001_.svg`，自动编号不覆盖，**并在节点上直接预览 SVG**。只有一个输出：`svg`。
 
 > **关于 SVG 类型**：新版 ComfyUI 的 `SVG` 不是字符串，而是 `data: list[BytesIO]` 的对象（核心 Save SVG 会 `svg_bytes.seek(0); read()`）。本节点两头都做了适配：输入能吃 `SVG` 对象 / `BytesIO` / `bytes` / `str`，输出优先返回同款对象，所以能直接接核心 `Save SVG`；老版本 ComfyUI 自动退回字符串。
 

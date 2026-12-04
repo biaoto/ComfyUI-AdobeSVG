@@ -58,13 +58,38 @@ _ADOBE_ENTITIES = {
     "ns_adobe_xpath": "http://ns.adobe.com/XPath/1.0/",
 }
 
+# 系统里按优先级找一款中文字体,自动决定写进 SVG 的 font-family
+_CJK_FONT_CANDIDATES = [
+    # (存在的文件, 字体族名)
+    (r"C:\Windows\Fonts\msyh.ttc", "Microsoft YaHei"),      # Windows 微软雅黑
+    (r"C:\Windows\Fonts\msyhbd.ttc", "Microsoft YaHei"),
+    (r"C:\Windows\Fonts\simhei.ttf", "SimHei"),             # Windows 黑体
+    ("/System/Library/Fonts/PingFang.ttc", "PingFang SC"),  # macOS 苹方
+    ("/System/Library/Fonts/STHeiti Light.ttc", "Heiti SC"),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "Noto Sans CJK SC"),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "Noto Sans CJK SC"),
+    ("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", "Noto Sans CJK SC"),
+    ("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", "WenQuanYi Zen Hei"),
+]
+
+
+def detect_font_family() -> str:
+    """自动挑一款系统里真实存在的中文字体。
+
+    不再让用户手填:填错了 AI 只会替换字体,排版漂移,还不如按系统判断。
+    """
+    for path, family in _CJK_FONT_CANDIDATES:
+        if os.path.exists(path):
+            return family
+    return "sans-serif"
+
 
 @dataclass
 class Options:
     """转换选项,全部有保守默认值。"""
 
     keep_text: bool = True            # True=保留可编辑文本(AI 写法) False=全部转轮廓
-    font_family: str = "Microsoft YaHei"   # 输出里只写这一个字体名
+    font_family: str = field(default_factory=detect_font_family)  # 自动判断系统字体
     normalize_viewbox: bool = True    # viewBox 原点归零
     flatten_use: bool = True          # 展开 <use>
     inline_css: bool = True           # <style> 里的类内联成属性

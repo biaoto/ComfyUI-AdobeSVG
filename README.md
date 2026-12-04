@@ -62,13 +62,17 @@ Both are already present in most ComfyUI environments.
 | Input | Description |
 |---|---|
 | `keep_editable_text` | **on**: text stays as `<text>` and remains editable in Illustrator<br>**off**: text is converted to outlines — opens in any Illustrator version, not editable |
-| `font_family` | single font name written into the output (default `Microsoft YaHei`) |
+| `keep_editable_text` | **on**: text stays as `<text>` and remains editable in Illustrator<br>**off**: text is converted to outlines — opens in any Illustrator version, not editable |
 | `svg` / `svg_text` | either a link from an Unlimited-SVG node or the markup pasted in |
+
+Fonts are **auto-detected** (Microsoft YaHei on Windows, PingFang SC on macOS, Noto Sans CJK on
+Linux) — there is no font setting to get wrong.
 
 Outputs: `svg` (for downstream nodes) and `svg_text` (plain string).
 
 ### Adobe SVG (Save)
-Converts and writes `ComfyUI/output/svg/adobe_00001_.svg`, auto-numbered.
+Converts, writes `ComfyUI/output/svg/adobe_00001_.svg` (auto-numbered) and **previews the SVG
+right on the node**. Single output: `svg`.
 
 ## Wiring
 

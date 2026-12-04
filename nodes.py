@@ -93,9 +93,9 @@ def make_svg_object(payloads: list[str]):
     return payloads[0] if len(payloads) == 1 else "\n".join(payloads)
 
 
-def _opts(keep_text: bool, font_name: str) -> Options:
-    return Options(keep_text=bool(keep_text),
-                   font_family=(font_name or "Microsoft YaHei").strip())
+def _opts(keep_text: bool) -> Options:
+    # 字体不再由用户填,Options 会按系统自动挑一款真实存在的
+    return Options(keep_text=bool(keep_text))
 
 
 # --------------------------------------------------------------------------- #
@@ -113,7 +113,6 @@ class AdobeSVG:
                     "tooltip": "开=文字仍是 <text>,进 AI 后可直接改字;"
                                "关=文字转轮廓路径,任何版本都能开,但不能再改字",
                 }),
-                "字体名": ("STRING", {"default": "Microsoft YaHei"}),
             },
             "optional": {
                 "svg": ("SVG", {"forceInput": True}),
@@ -127,13 +126,13 @@ class AdobeSVG:
     CATEGORY = CATEGORY
     DESCRIPTION = "展开 <use>、内联样式、重写文本、归零 viewBox,产出 Illustrator 能打开的 SVG"
 
-    def convert(self, 保留可编辑文字=True, 字体名="Microsoft YaHei", svg=None, svg_text=""):
+    def convert(self, 保留可编辑文字=True, svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
             # 上游没有产出(生成失败/被中断):静默透传,不报错也不提示
             return (_passthrough(svg), "")
 
-        opts = _opts(保留可编辑文字, 字体名)
+        opts = _opts(保留可编辑文字)
         outs = []
         for src in sources:
             out, report = convert_svg(src, opts)
@@ -154,7 +153,6 @@ class AdobeSVGSave:
             "required": {
                 "文件名前缀": ("STRING", {"default": "svg/adobe"}),
                 "保留可编辑文字": ("BOOLEAN", {"default": True}),
-                "字体名": ("STRING", {"default": "Microsoft YaHei"}),
             },
             "optional": {
                 "svg": ("SVG", {"forceInput": True}),
@@ -162,21 +160,20 @@ class AdobeSVGSave:
             },
         }
 
-    RETURN_TYPES = ("SVG", "STRING")
-    RETURN_NAMES = ("svg", "filepath")
+    RETURN_TYPES = ("SVG",)
+    RETURN_NAMES = ("svg",)
     FUNCTION = "save"
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
-    DESCRIPTION = "转换后直接保存为 .svg,文件名自动编号"
+    DESCRIPTION = "转换后直接保存为 .svg,文件名自动编号,并在节点上预览"
 
-    def save(self, 文件名前缀="svg/adobe", 保留可编辑文字=True,
-             字体名="Microsoft YaHei", svg=None, svg_text=""):
+    def save(self, 文件名前缀="svg/adobe", 保留可编辑文字=True, svg=None, svg_text=""):
         sources = as_svg_strings(svg) or as_svg_strings(svg_text)
         if not sources:
             # 上游没有产出:静默跳过,不落盘、不报错、不提示
-            return {"ui": {}, "result": (_passthrough(svg), "")}
+            return {"ui": {}, "result": (_passthrough(svg),)}
 
-        opts = _opts(保留可编辑文字, 字体名)
+        opts = _opts(保留可编辑文字)
         outs, reports = [], []
         for src in sources:
             out, report = convert_svg(src, opts)
@@ -202,14 +199,20 @@ class AdobeSVGSave:
         r = reports[0]
         info = ("[AdobeSVG] 已保存: {}\n"
                 "use 展开 {} 处 | CSS 内联 {} 个 | 文本 {} 段({})\n"
-                "viewBox 归零: {} | 体积 {} 字节").format(
+                "viewBox 归零: {} | 体积 {} 字节 | 字体 {}").format(
             path.replace("\\", "/"),
             r.get("use_expanded", 0), r.get("class_inlined", 0),
             r.get("text_count", 0),
             "已转轮廓" if not 保留可编辑文字 else "保留可编辑",
             "是" if r.get("viewbox_shifted") else "否",
-            r.get("bytes", 0))
+            r.get("bytes", 0),
+            opts.font_family)
         print(info)
 
-        return {"ui": {"text": [info]},
-                "result": (make_svg_object(outs), path.replace("\\", "/"))}
+        # 节点内预览:让前端直接加载刚写好的 .svg(和核心 Save SVG 一样的做法)
+        rel = os.path.relpath(path, out_dir).replace("\\", "/")
+        subfolder, filename = os.path.split(rel)
+        preview = {"filename": filename, "subfolder": subfolder, "type": "output"}
+
+        return {"ui": {"images": [preview], "text": [info]},
+                "result": (make_svg_object(outs),)}

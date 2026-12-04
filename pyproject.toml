@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-adobesvg"
-version = "1.0.2"
+version = "1.1.0"
 description = "Make SVGs (e.g. from Unlimited-SVG) open in Adobe Illustrator: expand <use>, inline CSS, rewrite text, normalize viewBox"
 readme = "README.md"
 license = { text = "MIT" }
